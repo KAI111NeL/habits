@@ -84,6 +84,24 @@ body.ed .tools{display:block}
 .tools .danger{width:100%;margin-top:8px;background:rgba(255,69,58,.14);color:#ff453a}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
 .chips button{border:none;background:var(--fill);color:var(--text);border-radius:99px;padding:9px 14px;font-size:15px;font-family:inherit;cursor:pointer}
+.lvl{padding:16px;margin-top:12px}
+.lr{display:flex;align-items:center;gap:14px}
+.lb{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#ff9f0a,#ff375f);color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(255,159,10,.35)}
+.lt{font-weight:700;font-size:17px}.lx{font-size:13px;color:var(--muted)}
+.lbar{height:8px;border-radius:99px;background:var(--fill);margin-top:14px;overflow:hidden}
+.lbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff9f0a,#ff375f);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.lh{font-size:14px;color:var(--muted);margin-top:10px}
+.ringwrap .fg{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1),filter .5s}
+.bd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.b{border:none;background:var(--card);border-radius:18px;padding:14px 6px;box-shadow:var(--shadow);cursor:pointer;color:var(--text);font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.b:active{transform:scale(.93)}
+.b i{font-style:normal;font-size:30px;filter:grayscale(1);opacity:.35;transition:.3s}
+.b span{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.b.on i{filter:none;opacity:1;animation:wob 3s ease-in-out infinite}
+.b.on span{color:var(--text)}
+.fl{display:inline-block;animation:fl 1.2s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg) scale(1.1)}}
+@keyframes fl{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.2) rotate(5deg)}}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-90px);background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);padding:12px 20px;border-radius:99px;font-size:15px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.18);transition:transform .45s cubic-bezier(.2,1.2,.4,1);z-index:5;white-space:nowrap}
 .toast.show{transform:translate(-50%,0)}
 </style>
@@ -105,6 +123,7 @@ body.ed .tools{display:block}
       <div class="stat"><small>За 7 днів</small><strong id="sWeek">0%</strong></div>
     </div>
   </section>
+  <section class="card lvl"><div class="lr"><div class="lb" id="lvN">1</div><div><div class="lt" id="lvT"></div><div class="lx" id="lvX"></div></div></div><div class="lbar"><i id="lvB"></i></div><div class="lh" id="hint"></div></section>
   <h2>Мої звички</h2>
   <section id="list"></section>
   <div class="card add">
@@ -112,6 +131,7 @@ body.ed .tools{display:block}
     <input class="n" id="newName" placeholder="Нова звичка" maxlength="40">
     <button id="addBtn">Додати</button>
   </div>
+  <h2>Досягнення</h2><div class="bd" id="bd"></div>
   <div class="card tools"><div class="th">Дані</div><div class="tg"><button id="tCopy">Копіювати копію</button><button id="tFile">Зберегти файл</button><button id="tPaste">Вставити копію</button><button id="tImport">Імпорт файлу</button></div><button class="danger" id="tReset">Почати з нуля</button><input type="file" id="tIn" accept=".json,application/json" hidden></div>
 </main>
 <div class="toast" id="toast"></div>
@@ -125,7 +145,7 @@ function seed(){
   const mk=(id,em,name,p)=>{const done={};for(let i=1;i<=14;i++)if(((i*7+id*13)%10)/10<p)done[iso(back(i))]=1;return{id,em,name,color:COLORS[id%COLORS.length],done,created:iso(back(14))}};
   return[mk(1,'💧','Випити 2 л води',.8),mk(2,'🚶','Прогулянка 30 хв',.6),mk(3,'📖','Читати 20 хв',.5),mk(4,'🌙','Лягти до 23:00',.4)];
 }
-let habits,editing=false,pop=null,dScroll=null,sel=0;const QUICK=[['💧','Пити воду'],['🚶','Прогулянка'],['📖','Читання'],['🌙','Лягти до 23:00'],['🏋️','Тренування'],['🧘','Медитація']];const MN=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];let first=true;
+let habits,editing=false,pop=null,dScroll=null,sel=0,lastXY=null;const QUICK=[['💧','Пити воду'],['🚶','Прогулянка'],['📖','Читання'],['🌙','Лягти до 23:00'],['🏋️','Тренування'],['🧘','Медитація']];const MN=['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];let first=true;
 try{const s=localStorage.getItem(KEY);habits=s?JSON.parse(s):[]}catch(e){habits=[]}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(habits))}catch(e){}}
 habits.forEach(h=>{if(!h.created)h.created=Object.keys(h.done).sort()[0]||iso(back(0))});save();
@@ -133,15 +153,33 @@ const dk=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
 function best(h){let b=0,n=0,prev=null;Object.keys(h.done).sort().forEach(k=>{n=prev&&Math.round((dk(k)-dk(prev))/864e5)===1?n+1:1;prev=k;if(n>b)b=n});return b}
 function streak(h){let n=0,i=h.done[iso(back(0))]?0:1;while(h.done[iso(back(i))]){n++;i++}return n}
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2000)}
+const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9';document.body.appendChild(cv);
+const cx=cv.getContext('2d');let ps=[],raf=0;const DPR=window.devicePixelRatio||1;
+function fit(){cv.width=innerWidth*DPR;cv.height=innerHeight*DPR}fit();addEventListener('resize',fit);
+const CONF=['#ff375f','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2'];
+function burst(x,y,n,cols){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(3+Math.random()*8)*DPR;ps.push({x:x*DPR,y:y*DPR,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5*DPR,r:(3+Math.random()*4)*DPR,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:1})}if(!raf)raf=requestAnimationFrame(step)}
+function step(){cx.clearRect(0,0,cv.width,cv.height);ps=ps.filter(p=>p.life>0);ps.forEach(p=>{p.vy+=.28*DPR;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.life-=.012;cx.save();cx.globalAlpha=Math.max(p.life,0);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()});raf=ps.length?requestAnimationFrame(step):0;if(!ps.length)cx.clearRect(0,0,cv.width,cv.height)}
+const totalDone=()=>habits.reduce((a,h)=>a+Object.keys(h.done).length,0);
+function perfectDays(){const m={};habits.forEach(h=>Object.keys(h.done).forEach(k=>{m[k]=(m[k]||0)+1}));let n=0;for(const k in m){const e=habits.filter(h=>k>=h.created).length;if(e>=2&&m[k]===e)n++}return n}
+const xp=()=>totalDone()*10+perfectDays()*20;
+const LV=[0,40,120,250,420,650,950,1350,1850,2500],TITLES=['Новачок','Паросток','Практик','Наполегливий','Майстер','Профі','Експерт','Легенда','Титан','Дзен'];
+function lvl(x){let l=0;while(l+1<LV.length&&x>=LV[l+1])l++;return l}
+const maxBest=()=>Math.max(0,...habits.map(best));
+const BADGES=[['🌱','Перший крок',()=>totalDone()>=1,'Відмітити першу звичку'],['🚀','Розгін',()=>totalDone()>=10,'10 відміток загалом'],['🔥','Серія 7',()=>maxBest()>=7,'7 днів поспіль'],['🌟','Ідеальний день',()=>perfectDays()>=1,'Виконати всі звички за день (потрібно від 2 звичок)'],['⚡','Серія 21',()=>maxBest()>=21,'21 день поспіль'],['💯','100 відміток',()=>totalDone()>=100,'100 відміток загалом']];
+const unl=()=>BADGES.filter(b=>b[2]()).map(b=>b[1]);
+function hintText(d,t,k){if(!t)return'Додайте першу звичку, щоб почати';if(d===t)return t>1?'Ідеальний день! Так тримати 🔥':'Зроблено! Так тримати 🔥';if(d===0)return k===iso(back(0))?'Новий день, нові можливості ✨':'У цей день нічого не відмічено';return'Ще '+(t-d)+' — і ідеальний день!'}
 function toggle(id,off){
-  const h=habits.find(x=>x.id===id),k=iso(back(off));sel=off;
-  if(h.done[k])delete h.done[k];else{
-    h.done[k]=1;pop={id,off};if(k<h.created)h.created=k;
-    if(off===0){
-      const all=habits.every(x=>x.done[iso(back(0))]),s=streak(h);
-      if(all)toast('🎉 Усе виконано!');else if(s>=3)toast('🔥 Серія: '+s+' дн. поспіль');
-      if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
-    }
+  const h=habits.find(x=>x.id===id),k=iso(back(off)),b0=unl(),l0=lvl(xp());sel=off;
+  let marked=false;
+  if(h.done[k])delete h.done[k];else{h.done[k]=1;marked=true;pop={id,off};if(k<h.created)h.created=k}
+  if(marked){
+    const nb=unl().filter(n=>!b0.includes(n)),l1=lvl(xp()),all=habits.filter(x=>k>=x.created).every(x=>x.done[k]),s=streak(h),r=lastXY||{x:innerWidth/2,y:innerHeight/2};
+    if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
+    if(nb.length||l1>l0||all)burst(r.x,r.y,90,CONF);else burst(r.x,r.y,26,[h.color,'#fff']);
+    if(nb.length)toast('🏅 Нове досягнення: '+nb[0]);
+    else if(l1>l0)toast('⬆️ Рівень '+(l1+1)+': '+TITLES[l1]);
+    else if(all)toast('🎉 Ідеальний день!');
+    else if(off===0&&s>=3)toast('🔥 Серія: '+s+' дн. поспіль');
   }
   save();render();
 }
@@ -153,22 +191,27 @@ function render(){
   $('date').textContent=sd.toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'});
   const elig=habits.filter(h=>sk>=h.created),tot=elig.length,done=elig.filter(h=>h.done[sk]).length,pct=tot?Math.round(done/tot*100):0;
   $('pct').textContent=pct+'%';$('cnt').textContent=done+' з '+tot;
-  $('ring').style.strokeDashoffset=364.4*(1-pct/100);
+  $('ring').style.strokeDashoffset=364.4*(1-pct/100);$('ring').style.filter=pct===100?'drop-shadow(0 0 7px #30d158)':'none';
   $('sBest').textContent=Math.max(0,...habits.map(best))+' дн.';
   let w=0,el7=0;habits.forEach(h=>{for(let i=0;i<7;i++){const k=iso(back(i));if(k>=h.created){el7++;if(h.done[k])w++}}});
   $('sWeek').textContent=(el7?Math.round(w/el7*100):0)+'%';
+  const X=xp(),L=lvl(X),nx=L<LV.length-1,pr=nx?(X-LV[L])/(LV[L+1]-LV[L]):1;
+  $('lvN').textContent=L+1;$('lvT').textContent=TITLES[L];$('lvX').textContent=nx?X+' / '+LV[L+1]+' XP':X+' XP · максимум';$('lvB').style.width=Math.round(pr*100)+'%';
+  $('hint').textContent=hintText(done,tot,sk);
+  $('bd').innerHTML=BADGES.map((b,i)=>'<button class="b'+(b[2]()?' on':'')+'" data-b="'+i+'"><i>'+b[0]+'</i><span>'+b[1]+'</span></button>').join('');
   $('edit').textContent=editing?'Готово':'Змінити';document.body.classList.toggle('ed',editing);
   const list=$('list');const intro=first;first=false;list.className=(editing?'editing ':'')+(intro?'intro':'');
   if(!habits.length){list.innerHTML='<div class="card empty"><b>Почнімо!</b><br>Оберіть звичку або додайте свою нижче.<div class="chips">'+QUICK.map((q,i)=>'<button data-q="'+i+'">'+q[0]+' '+q[1]+'</button>').join('')+'</div></div>';return}
   list.innerHTML=habits.map((h,idx)=>{
     const s=streak(h),on=!!h.done[sk];
     const days=Array.from({length:60},(_,j)=>59-j).map(o=>{const d=back(o),k=iso(d),dn=!!h.done[k];return'<div class="d'+(dn?' on':'')+(k<h.created?' pre':'')+(o===0?' today':'')+(o===sel?' sel':'')+(P&&P.id===h.id&&P.off===o?' pop':'')+'" style="--i:'+(o>8?0:8-o)+'" data-id="'+h.id+'" data-off="'+o+'"><small>'+(d.getDate()===1?MN[d.getMonth()]:WD[d.getDay()])+'</small><b>'+d.getDate()+'</b></div>'}).join('');
-    return'<div class="card habit" style="--c:'+h.color+';--k:'+idx+'"><div class="top"><div class="ico" style="background:'+h.color+'26">'+esc(h.em)+'</div><div class="info"><div class="name">'+esc(h.name)+'</div><div class="streak">'+(s?'🔥 '+s+' дн. поспіль':'Серії поки немає')+'</div></div><button class="check '+(on?'on':'')+(P&&P.id===h.id&&P.off===sel?' pop':'')+'" data-id="'+h.id+'" data-off="'+sel+'" aria-label="Відмітити"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="days">'+days+'</div><button class="del" data-del="'+h.id+'">Видалити звичку</button></div>';
+    return'<div class="card habit" style="--c:'+h.color+';--k:'+idx+'"><div class="top"><div class="ico" style="background:'+h.color+'26">'+esc(h.em)+'</div><div class="info"><div class="name">'+esc(h.name)+'</div><div class="streak">'+(s?(s>=3?'<span class="fl">🔥</span>':'🔥')+' '+s+' дн. поспіль':'Серії поки немає')+'</div></div><button class="check '+(on?'on':'')+(P&&P.id===h.id&&P.off===sel?' pop':'')+'" data-id="'+h.id+'" data-off="'+sel+'" aria-label="Відмітити"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="days">'+days+'</div><button class="del" data-del="'+h.id+'">Видалити звичку</button></div>';
   }).join('');
   [...list.querySelectorAll('.days')].forEach(x=>{x.scrollLeft=dScroll==null?x.scrollWidth:dScroll});
 }
 $('list').addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('days'))return;dScroll=t.scrollLeft;document.querySelectorAll('.days').forEach(x=>{if(x!==t&&x.scrollLeft!==t.scrollLeft)x.scrollLeft=t.scrollLeft})},true);
 $('list').addEventListener('click',e=>{
+  lastXY={x:e.clientX,y:e.clientY};
   const q=e.target.closest('[data-q]');if(q){const x=QUICK[+q.dataset.q];addHabit(x[0],x[1]);return}
   const del=e.target.closest('[data-del]');
   if(del){habits=habits.filter(h=>h.id!==+del.dataset.del);save();render();return}
@@ -195,6 +238,7 @@ $('tIn').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(load);e.targe
 $('tPaste').onclick=async()=>{try{load(await navigator.clipboard.readText())}catch(e){toast('Немає доступу до буфера')}};
 let rt;$('tReset').onclick=()=>{const b=$('tReset');if(b.dataset.arm){habits=[];sel=0;save();render();delete b.dataset.arm;b.textContent='Почати з нуля';toast('Усе очищено');return}b.dataset.arm=1;b.textContent='Точно? Натисніть ще раз';clearTimeout(rt);rt=setTimeout(()=>{delete b.dataset.arm;b.textContent='Почати з нуля'},3000)};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+$('bd').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const x=BADGES[+b.dataset.b];toast(x[2]()?x[0]+' '+x[1]+' · отримано':'🔒 '+x[3])});
 render();
 let curDay=iso(new Date());
 function tick(){const n=iso(new Date());if(n!==curDay){curDay=n;dScroll=null;sel=0;render()}}
